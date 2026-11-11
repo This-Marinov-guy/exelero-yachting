@@ -23,6 +23,7 @@ import DualUnitInput from "@/components/commonComponents/DualUnitInput";
 import { BoatCeDesignCategoryData, BoatKeelTypeData, BoatMaterialData } from "@/data/boat";
 import dynamic from "next/dynamic";
 import DOMPurify from "dompurify";
+import { refreshBoatPages } from "@/lib/refreshBoatPagesClient";
 import Image from "next/image";
 import Dropzone from "react-dropzone";
 import { X, Star, ImagePlus, ChevronLeft, ChevronRight, FileText, Trash2 } from "lucide-react";
@@ -514,6 +515,7 @@ export default function EditBoatModal({ boatId, isOpen, onClose, onSaved }: Edit
       }
 
       await fetch(`/api/admin/boats/${boatId}/translate`, { method: "POST" }).catch(() => null);
+      if (!(await refreshBoatPages(boatId))) toast.warning("Public yacht pages may take up to an hour to refresh.");
       toast.success(toDelete.some(row => row.link.startsWith("/api/boat-images/"))
         ? "Boat updated. Removed photos are being cleaned up."
         : "Boat updated successfully");

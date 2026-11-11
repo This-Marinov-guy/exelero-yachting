@@ -59,6 +59,7 @@ import {
 import { hasBoatDraftContent, mergeRecoveredImages } from "@/lib/boatDraftCompatibility";
 import { MAX_LISTING_IMAGES, MAX_LISTING_VIDEOS, removeListingImage, uploadListingImage } from "@/lib/boatImageClient";
 import { migratedBoatImagePath } from "@/lib/migratedBoatImageUrl";
+import { refreshBoatPages } from "@/lib/refreshBoatPagesClient";
 
 const slugifyBoatListing = (title: string, buildYear: string) => {
     const normalizedTitle = title.trim();
@@ -803,7 +804,7 @@ const UploadBoat = () => {
         setAddingVideoLink(true);
         setVideoLinkError("");
         try {
-            if (createdBoatIdRef.current) throw new Error("This listing has already been published.");
+            if (createdBoatIdRef.current) throw new Error("This listing has already been saved.");
             if (reservedVideoCount >= MAX_LISTING_VIDEOS) throw new Error(`Add up to ${MAX_LISTING_VIDEOS} videos per listing.`);
             const video = await prepareVideoLink(url);
 
@@ -1158,7 +1159,10 @@ const UploadBoat = () => {
             attachExistingImagesToBoat();
             setReadyToFinish(true);
             void fetch(`/api/admin/boats/${boatData.id}/translate`, { method: "POST" }).catch(() => null);
-            toast.success(pendingUploads > 0 ? "Listing published. Images are still uploading; keep this tab open." : "Listing published.");
+            if (!(await refreshBoatPages(boatData.id))) toast.warning("Public yacht pages may take up to an hour to refresh.");
+            toast.success(pendingUploads > 0
+                ? "Listing saved. Images are still uploading; keep this tab open. Publish it from Boat listings when ready."
+                : "Listing saved. Publish it from Boat listings to show it on the site.");
             window.dispatchEvent(new CustomEvent("boatsListingRefresh"));
         } catch (error: any) {
             console.error("Error uploading boat:", error);
@@ -1692,7 +1696,7 @@ const UploadBoat = () => {
                                         <input {...getInputProps()} />
                                         <ImagePlus style={{ fontSize: "48px", color: "rgba(var(--theme-color), 1)", marginBottom: "16px" }} />
                                         <h5 style={{ marginBottom: "8px", color: "rgba(var(--title-color), 1)" }}>
-                                            {isDragActive ? "Drop media here" : createdBoatId ? "Listing published" : "Drag & drop photos/videos here, or click to select"}
+                                            {isDragActive ? "Drop media here" : createdBoatId ? "Listing saved" : "Drag & drop photos/videos here, or click to select"}
                                         </h5>
                                         <p className="text-muted mb-0">
                                             {createdBoatId ? "Finish any remaining uploads below." : "Supports JPEG, PNG, WebP, MP4, WebM, MOV, M4V"}
@@ -1718,7 +1722,7 @@ const UploadBoat = () => {
                                         <>
                                             <div className="small mb-1">Uploading one file at a time: {activeUploadName || "Preparing"} · {uploadedInQueue} of {queueTotal} uploaded</div>
                                             <progress className="w-100" value={queueTotal - pendingUploads} max={Math.max(queueTotal, 1)} aria-label="Listing media upload progress" />
-                                            {createdBoatId && <div className="small text-muted">The listing is published. Keep this tab open until the uploads finish.</div>}
+                                            {createdBoatId && <div className="small text-muted">The listing is saved. Keep this tab open until the uploads finish, then publish it from Boat listings.</div>}
                                         </>
                                     )}
                                     {failedUploads.length > 0 && (
@@ -1730,7 +1734,7 @@ const UploadBoat = () => {
                                     )}
                                     {mediaSyncError && (
                                         <div className="alert alert-danger mt-2 mb-0" role="alert">
-                                            The listing was published, but an uploaded image could not be linked: {mediaSyncError}
+                                            The listing was saved, but an uploaded image could not be linked: {mediaSyncError}
                                             <Button type="button" color="link" onClick={retryMediaSync} style={{ minHeight: 44 }}>Retry linking images</Button>
                                         </div>
                                     )}
@@ -1897,7 +1901,7 @@ const UploadBoat = () => {
 
                         <div className="d-flex flex-wrap gap-2 mt-4">
                             <Button type="submit" className="btn-solid" disabled={submitting || savingDraft || createdBoatId !== null}>
-                                {submitting ? "Publishing…" : "Publish boat"}
+                                {submitting ? "Saving…" : "Save boat"}
                             </Button>
                             <Button type="button" className="btn-border" onClick={handleSaveDraft} disabled={submitting || savingDraft || createdBoatId !== null || pendingUploads > 0 || failedUploads.length > 0}>
                                 {savingDraft ? "Saving..." : "Save as Draft"}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPartnerAdminClient } from "@/lib/partnerAdmin";
 import { queueBoatDriveCleanup } from "@/lib/boatDriveCleanup";
+import { revalidateBoatPages } from "@/lib/boatRevalidate";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -14,7 +15,7 @@ export async function DELETE(_: Request, { params }: Context) {
   const { id } = await params;
   if (!UUID.test(id)) return NextResponse.json({ error: "Invalid listing." }, { status: 400 });
 
-  const { data: boat, error: boatError } = await client.from("boats").select("id").eq("id", id).maybeSingle();
+  const { data: boat, error: boatError } = await client.from("boats").select("id, slug").eq("id", id).maybeSingle();
   if (boatError) return NextResponse.json({ error: "Could not check this listing." }, { status: 502 });
   if (!boat) return NextResponse.json({ error: "Listing not found." }, { status: 404 });
 
@@ -28,6 +29,7 @@ export async function DELETE(_: Request, { params }: Context) {
   const { data: deleted, error: deleteError } = await client.from("boats").delete().eq("id", id).select("id").maybeSingle();
   if (deleteError || !deleted) return NextResponse.json({ error: "Could not delete this listing." }, { status: 502 });
 
+  revalidateBoatPages(boat.slug);
   const driveCleanupQueued = queueBoatDriveCleanup(client, (media || []).map(row => row.link), true);
   return NextResponse.json({ ok: true, driveCleanupQueued });
 }

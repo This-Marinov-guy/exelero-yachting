@@ -8,6 +8,7 @@ import Image from "next/image";
 import { Eye, Edit, Trash2 } from "lucide-react";
 import EditBoatModal from "./EditBoatModal";
 import AccountSkeleton from "../AccountSkeleton";
+import { refreshBoatPages } from "@/lib/refreshBoatPagesClient";
 
 type Boat = {
     id: string;
@@ -148,6 +149,7 @@ const BoatsListing = () => {
                     )
                 );
                 toast.success(`Yacht ${!currentActive ? "published" : "hidden"}.`);
+                if (!(await refreshBoatPages(boatId))) toast.warning("Public yacht pages may take up to an hour to refresh.");
             }
         } catch (error) {
             console.error("Error toggling boat active status:", error);
@@ -177,6 +179,7 @@ const BoatsListing = () => {
             if (error) throw error;
             setBoats((prev) => prev.map((boat) => boat.id === boatId ? { ...boat, bought: nextBought, active: false } : boat));
             toast.success(nextBought ? "Yacht marked as sold. It now appears in Gallery." : "Yacht marked available. Publish it separately to show it in brokerage.");
+            if (!(await refreshBoatPages(boatId))) toast.warning("Public yacht pages may take up to an hour to refresh.");
         } catch (error) {
             console.error("Error updating yacht availability:", error);
             setAvailabilityErrors((prev) => ({ ...prev, [boatId]: `Could not mark this yacht as ${nextBought ? "sold" : "available"}. Try again.` }));

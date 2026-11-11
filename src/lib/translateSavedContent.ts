@@ -3,6 +3,7 @@ import { autoTranslateObject } from "./autoTranslate";
 import { getPartnerAdminClient } from "./partnerAdmin";
 import { revalidatePartnerPages } from "./partnerRevalidate";
 import { revalidatePath } from "next/cache";
+import { revalidateBoatPages } from "./boatRevalidate";
 import { validateServicePageContent, type ServicePageKey } from "./servicePageContent";
 
 type Client = NonNullable<Awaited<ReturnType<typeof getPartnerAdminClient>>>;
@@ -45,8 +46,9 @@ export async function translateSavedBoat(client: Client, boatId: string, source:
     if (!translations) return;
     const { error } = await client.from("boat_data").update({ translations }).eq("boat_id", boatId).eq("updated_at", updated_at);
     if (error) throw error;
-    revalidatePath("/services/brokerage");
-    revalidatePath("/sitemap.xml");
+    const { data: boat, error: boatError } = await client.from("boats").select("slug").eq("id", boatId).maybeSingle();
+    if (boatError) throw boatError;
+    revalidateBoatPages(boat?.slug);
   } catch (error) {
     console.error("Boat translation failed:", error instanceof Error ? error.message : error);
   }
