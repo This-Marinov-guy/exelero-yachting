@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
-import { AccordionBody, AccordionHeader, AccordionItem, Button, Col, Dropdown, DropdownItem, DropdownMenu, DropdownToggle, Input, Label, Offcanvas, OffcanvasBody, OffcanvasHeader, Row, UncontrolledAccordion } from "reactstrap";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { ArrowUpDown, Check, X } from "lucide-react";
+import { AccordionBody, AccordionHeader, AccordionItem, Button, Col, Input, Label, Offcanvas, OffcanvasBody, OffcanvasHeader, Row, UncontrolledAccordion } from "reactstrap";
 import Link from "@/components/commonComponents/LocalizedLink";
 import { usePublicLocale } from "@/app/i18n/i18n-context";
 import { usePublicText } from "@/lib/usePublicText";
@@ -26,7 +27,6 @@ export default function ShopCatalog({ products }: { products: ShopProduct[] }) {
   const locale = usePublicLocale();
   const searchParams = new URLSearchParams(useSearchParams()?.toString());
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sortOpen, setSortOpen] = useState(false);
 
   const categories = [...new Set(products.map(product => product.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, locale));
   const selected = (searchParams.get("category") ?? "").split(",").filter(name => categories.includes(name));
@@ -105,12 +105,23 @@ export default function ShopCatalog({ products }: { products: ShopProduct[] }) {
         <div className="top-panel">
           <h4>{visible.length} {tr("results")}</h4>
           <div className="category-filter d-flex justify-content-between align-items-center gap-2">
-            <Dropdown className="select-dropdown" isOpen={sortOpen} toggle={() => setSortOpen(!sortOpen)}>
-              <DropdownToggle className="select-button" color="">{tr(sort ?? "Sort By")}</DropdownToggle>
-              <DropdownMenu className="select-menu" end>
-                {SORTS.map(item => <DropdownItem key={item} className={`select-item ${sort === item ? "active" : ""}`} onClick={() => setParams(params => params.set("sort", item))}>{tr(item)}</DropdownItem>)}
-              </DropdownMenu>
-            </Dropdown>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger className="shop-sort-trigger" aria-label={sort ? `${tr("Sort By")}: ${tr(sort)}` : tr("Sort By")} title={sort ? tr(sort) : tr("Sort By")}>
+                <ArrowUpDown size={18} aria-hidden="true" />
+                {sort && <span className="shop-sort-dot" aria-hidden="true" />}
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.Content className="shop-sort-menu" align="end" sideOffset={8}>
+                  <DropdownMenu.Label className="shop-sort-label">{tr("Sort By")}</DropdownMenu.Label>
+                  <DropdownMenu.RadioGroup value={sort ?? ""} onValueChange={item => setParams(params => params.set("sort", item))}>
+                    {SORTS.map(item => <DropdownMenu.RadioItem key={item} value={item} className="shop-sort-item">
+                      {tr(item)}
+                      <DropdownMenu.ItemIndicator className="shop-sort-check"><Check size={16} aria-hidden="true" /></DropdownMenu.ItemIndicator>
+                    </DropdownMenu.RadioItem>)}
+                  </DropdownMenu.RadioGroup>
+                </DropdownMenu.Content>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Root>
             <button type="button" className="btn-solid filter-btn" onClick={() => setFiltersOpen(true)}>{tr("Filter")}</button>
             <CartLink />
           </div>

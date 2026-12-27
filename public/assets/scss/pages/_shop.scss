@@ -39,6 +39,71 @@
   &:hover { color: #105870; text-decoration: underline; text-underline-offset: 3px; }
 }
 
+.shop-sort-trigger {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d8e0e3;
+  border-radius: 8px;
+  color: #19313c;
+  display: inline-flex;
+  flex: none;
+  height: 44px;
+  justify-content: center;
+  position: relative;
+  width: 44px;
+
+  &:hover, &[data-state="open"] { background: #f5f8f8; border-color: #146a88; color: #146a88; }
+  &:focus-visible { outline: 2px solid #146a88; outline-offset: 2px; }
+}
+
+// Shows that a non-default order is applied.
+.shop-sort-dot {
+  background: #146a88;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  height: 10px;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 10px;
+}
+
+// Rendered in a portal, so not nested under .shop-page.
+.shop-sort-menu {
+  background: #fff;
+  border: 1px solid #d8e0e3;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(25, 49, 60, 0.12);
+  color: #19313c;
+  min-width: 220px;
+  padding: 4px;
+  z-index: 1100;
+}
+
+.shop-sort-label {
+  color: #60747b;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px 4px;
+}
+
+.shop-sort-item {
+  align-items: center;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  font-size: 15px;
+  gap: 12px;
+  min-height: 44px;
+  outline: none;
+  padding: 8px 12px;
+
+  &[data-highlighted] { background: #f5f8f8; }
+  &[data-state="checked"] { color: #146a88; font-weight: 600; }
+}
+
+.shop-sort-check { display: inline-flex; margin-left: auto; }
+
 .shop-cart-count {
   background: #146a88;
   border-radius: 12px;
