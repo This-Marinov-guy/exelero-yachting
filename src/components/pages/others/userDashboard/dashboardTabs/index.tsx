@@ -15,9 +15,13 @@ const AccountSettings = dynamic(() => import("../profile/AccountSettings"), { lo
 const PartnerManager = dynamic(() => import("../partners/PartnerManager"), { loading: () => <PartnerManagerSkeleton /> });
 const AddPartnerManager = dynamic(() => import("../partners/PartnerManager"), { loading: () => <PartnerManagerSkeleton mode="create" /> });
 const ServiceContentManager = dynamic(() => import("../serviceContent/ServiceContentManager"), { loading: () => <AccountSkeleton /> });
+const ShopOrders = dynamic(() => import("../shop/ShopOrders"), { loading: () => <CharterInquirySkeleton kind="boat" label="orders" /> });
+const ShopProducts = dynamic(() => import("../shop/ShopProducts"), { loading: () => <CharterInquirySkeleton kind="boat" label="products" /> });
 const TrackingDashboard = dynamic(() => import("../tracking/TrackingDashboard"), { loading: () => <AccountSkeleton kind="tracking" /> });
 export default function DashboardTabs({ activeTab, onDirtyChange, onTabChange }: { activeTab: AccountTabId; onDirtyChange: (dirty: boolean) => void; onTabChange: (tab: AccountTabId) => void }) {
   if (activeTab === "tracking") return <TrackingDashboard />;
+  if (activeTab === "shop-orders") return <div className={styles.legacy}><ShopOrders /></div>;
+  if (activeTab === "shop-products") return <div className={styles.legacy}><ShopProducts /></div>;
   if (activeTab === "partners") return <PartnerManager key="manage" onDirtyChange={onDirtyChange} onCreate={() => onTabChange("add-partner")} />;
   if (activeTab === "add-partner") return <AddPartnerManager key="create" mode="create" onDirtyChange={onDirtyChange} />;
   if (activeTab === "charter-content") return <ServiceContentManager key="charters" page="charters" />;

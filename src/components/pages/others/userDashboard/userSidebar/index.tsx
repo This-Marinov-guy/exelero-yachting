@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Activity, Anchor, Building2, ChevronDown, FilePlus2, FileText, Handshake, LogOut, Mail, Settings, Ship, Truck, Plus } from "lucide-react";
+import { Activity, Anchor, Building2, ChevronDown, FilePlus2, FileText, Handshake, LogOut, Mail, Package, Settings, Ship, ShoppingBag, Truck, Plus } from "lucide-react";
 import ModalLogout from "@/components/commonComponents/modal/ModalLogout";
 import { useAppDispatch } from "@/redux/hooks";
 import { setLogoutModal } from "@/redux/reducers/LayoutSlice";
@@ -25,6 +25,13 @@ const groups = [
       { id: "boats-listing", label: "Boat listings", icon: Ship },
       { id: "upload-boat", label: "Add a boat", icon: FilePlus2 },
       { id: "add-partner", label: "Add a partner", icon: Plus },
+    ],
+  },
+  {
+    title: "Shop",
+    items: [
+      { id: "shop-orders", label: "Orders", icon: ShoppingBag },
+      { id: "shop-products", label: "Products & stock", icon: Package },
     ],
   },
   {

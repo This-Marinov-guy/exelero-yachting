@@ -45,12 +45,6 @@ export const MenuItem: MenuItemType[] = [
     active: false,
   },
   {
-    title: "Gallery",
-    type: "link",
-    path: RouteList.Pages.Gallery,
-    active: false,
-  },
-  {
     title: "Yacht Transportation",
     type: "link",
     path: RouteList.Pages.Services.Transportation,
@@ -60,6 +54,12 @@ export const MenuItem: MenuItemType[] = [
     title: "Charters",
     type: "link",
     path: RouteList.Pages.Services.Charters,
+    active: false,
+  },
+  {
+    title: "Shop",
+    type: "link",
+    path: RouteList.Pages.Shop,
     active: false,
   },
   // {

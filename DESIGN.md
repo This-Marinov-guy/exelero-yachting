@@ -49,3 +49,7 @@ The Tracking stylesheet scopes these extracted admin tokens. They provide a refe
 `AdminShell.module.scss` scopes the shared account styles. A 224px grouped sidebar sits beside the workspace; at 800px it becomes an inline menu disclosure. Content uses 24–32px section spacing, white surfaces and 44px controls. Listings and inquiries use searchable tables; long forms use named disclosure sections. Status includes text. Form errors and mutation feedback use toasts.
 
 Recharts uses a restrained categorical palette: `#146a88`, `#3f8d91`, `#b77838`, `#74639c`, `#a55869`, `#6e8350`, `#8b969d`. Every chart has visible text values or a table alternative. Chart animation is disabled.
+
+## Shop
+
+Public shop pages reuse the account tokens: white cards with `--admin-border` and 8px corners, `--admin-accent` buttons, 44px controls. Stock badges use the existing status pairs: in stock `#356442` on `#eef6ef`, low stock the warning pair `#755500` on `#fff6dc`, out of stock `#a13737` on `#fff1f0`. Order emails use a `--admin-text` header band with the white wordmark and a 4px brand-cyan (`#1dbae7`) rule.

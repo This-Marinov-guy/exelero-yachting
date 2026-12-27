@@ -4,6 +4,7 @@ import { availableServiceLocales } from "@/lib/servicePagePublic";
 import { HREFLANG_LOCALES, PUBLIC_LOCALES, localizedPath, type PublicLocale } from "@/lib/publicLocale";
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/siteUrl";
+import { getPublishedProducts } from "@/lib/shopServer";
 
 export const revalidate = 3600;
 const generateNumericId = (uuid: string): number =>
@@ -23,7 +24,7 @@ function localizedEntries(path: string, locales: PublicLocale[], lastModified?: 
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticPaths = ["/", "/about", "/new-yachts", "/contact", "/services/brokerage", "/gallery"];
+  const staticPaths = ["/", "/about", "/new-yachts", "/contact", "/services/brokerage", "/gallery", "/shop"];
   const staticEntries = staticPaths.flatMap((path) => localizedEntries(path, [...PUBLIC_LOCALES]));
   const serviceEntries = (await Promise.all(["charters", "transportation"].map(async (page) => {
     return localizedEntries(`/services/${page}`, await availableServiceLocales(page as "charters" | "transportation"));
@@ -61,5 +62,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch (error) {
     logPublicDataError("Failed to build boat sitemap", error);
   }
-  return [...staticEntries, ...serviceEntries, ...partnerEntries, ...boatEntries];
+  const productEntries = (await getPublishedProducts("en")).flatMap((product) => localizedEntries(
+    `/shop/${product.slug}`,
+    PUBLIC_LOCALES.filter((locale) => locale === "en" || Boolean(product.translations?.[locale]?.name)),
+    new Date(product.updated_at),
+  ));
+  return [...staticEntries, ...serviceEntries, ...partnerEntries, ...boatEntries, ...productEntries];
 }

@@ -14,6 +14,8 @@ export const ACCOUNT_TAB_IDS = [
   "charter-content",
   "transportation-content",
   "tracking",
+  "shop-orders",
+  "shop-products",
 ] as const;
 
 export type AccountTabId = (typeof ACCOUNT_TAB_IDS)[number];

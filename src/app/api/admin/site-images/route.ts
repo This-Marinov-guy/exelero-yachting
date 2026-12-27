@@ -22,6 +22,7 @@ export async function POST(request: NextRequest) {
 
   let folders: string[];
   if (kind === "partner") folders = ["Partners", "New uploads"];
+  else if (kind === "shop") folders = ["Shop"];
   else if (kind === "service" && ["charters", "transportation"].includes(scope)) folders = ["Services", scope];
   else if (kind === "profile" || kind === "dealer") {
     const { data, error } = await client.auth.getClaims();

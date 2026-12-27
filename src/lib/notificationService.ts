@@ -1,6 +1,10 @@
 import nodemailer from "nodemailer";
 import { getSiteUrl } from "./siteUrl";
 import type { InquiryDetails } from "./inquiryValidation";
+import { formatEuro, orderReference, type ShopOrder } from "./shop";
+import { publicText } from "./publicText";
+import { isPublicLocale } from "./publicLocale";
+import { MAIN_CONTACT_EMAIL, MAIN_CONTACT_LOCATION, MAIN_CONTACT_NUMBER } from "@/utils/defines/CONTACTS";
 
 export function getNotificationRecipients(): string[] {
   const configured = process.env.NOTIFICATION_TO_EMAIL?.trim();
@@ -197,5 +201,58 @@ export async function sendTransportationNotification(data: TransportationPayload
     subject: `[Exelero] New Transportation Request from ${data.name}`,
     html: formatTransportationHtml(data),
     text: `New Transportation Request\n\nName: ${data.name}\nEmail: ${data.email}\nDate start: ${data.date_start}\nDeadline: ${data.deadline_date}\nFrom: ${data.start_point}\nTo: ${data.end_point}${data.note ? `\nNote: ${data.note}` : ""}`,
+  });
+}
+
+// Table layout and inline styles: email clients ignore stylesheets and flexbox.
+function brandedEmail(heading: string, body: string): string {
+  const site = getSiteUrl();
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#f5f8f8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f8f8;padding:24px 12px;font-family:'Source Sans 3',Arial,sans-serif;color:#19313c;">
+<tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #d8e0e3;border-radius:8px;overflow:hidden;">
+<tr><td style="background:#19313c;padding:20px 32px;border-bottom:4px solid #1dbae7;"><a href="${site}"><img src="${site}/assets/images/logo/footer-logo.png" width="130" height="36" alt="Exelero Yachting" style="display:block;border:0;"></a></td></tr>
+<tr><td style="padding:32px;font-size:16px;line-height:1.55;"><h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;color:#19313c;">${escapeHtml(heading)}</h1>${body}</td></tr>
+<tr><td style="padding:20px 32px;border-top:1px solid #d8e0e3;font-size:13px;line-height:1.6;color:#60747b;">Exelero Yachting · ${escapeHtml(MAIN_CONTACT_LOCATION)}<br><a href="mailto:${MAIN_CONTACT_EMAIL}" style="color:#146a88;">${MAIN_CONTACT_EMAIL}</a> · <a href="tel:${MAIN_CONTACT_NUMBER.replace(/\s/g, "")}" style="color:#146a88;">${MAIN_CONTACT_NUMBER}</a></td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+function orderSummaryHtml(order: ShopOrder, t: (value: string) => string): string {
+  const cell = "padding:10px 0;border-bottom:1px solid #d8e0e3;vertical-align:top;";
+  const rows = order.items.map(item => `<tr><td style="${cell}">${escapeHtml(item.name)}${item.sku ? `<br><span style="color:#60747b;font-size:13px;">${escapeHtml(item.sku)}</span>` : ""}</td><td style="${cell}text-align:center;white-space:nowrap;">× ${item.quantity}</td><td style="${cell}text-align:right;white-space:nowrap;">${formatEuro(item.price * item.quantity, order.locale)}</td></tr>`).join("");
+  const lines = (values: (string | null)[]) => values.filter(Boolean).map(value => escapeHtml(value!)).join("<br>");
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;margin:8px 0 24px;">${rows}
+<tr><td colspan="2" style="padding:12px 0;font-weight:700;">${escapeHtml(t("Total incl. VAT"))}</td><td style="padding:12px 0;text-align:right;font-weight:700;white-space:nowrap;">${formatEuro(order.total, order.locale)}</td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:15px;"><tr>
+<td style="vertical-align:top;padding:0 12px 16px 0;width:50%;"><strong>${escapeHtml(t("Delivery address"))}</strong><br>${lines([order.name, order.address, `${order.postal_code} ${order.city}`, order.country, order.phone])}</td>
+${order.company_name ? `<td style="vertical-align:top;padding:0 0 16px;width:50%;"><strong>${escapeHtml(t("Invoice to"))}</strong><br>${lines([order.company_name, order.company_vat, order.company_address])}</td>` : ""}
+</tr></table>${order.note ? `<p style="margin:0 0 16px;"><strong>${escapeHtml(t("Note"))}</strong><br>${escapeHtml(order.note).replace(/\n/g, "<br>")}</p>` : ""}`;
+}
+
+export async function sendOrderConfirmation(order: ShopOrder): Promise<void> {
+  const locale = isPublicLocale(order.locale) ? order.locale : "en";
+  const t = (value: string) => publicText(locale, value);
+  const reference = orderReference(order.order_number);
+  await getTransporter().sendMail({
+    from: getFrom(),
+    to: { name: order.name, address: order.email },
+    replyTo: MAIN_CONTACT_EMAIL,
+    messageId: `<order-${order.id}.customer@exeleroyachting.com>`,
+    subject: `${t("Order request received")} ${reference} · Exelero Yachting`,
+    html: brandedEmail(`${t("Thank you for your order")}, ${order.name}`, `<p style="margin:0 0 16px;">${escapeHtml(t("We have received your order request"))} <strong>${reference}</strong>. ${escapeHtml(t("No payment has been taken. We will confirm availability and email you an invoice with payment details, usually within one business day."))}</p>${orderSummaryHtml(order, t)}<p style="margin:0;">${escapeHtml(t("Questions about your order? Reply to this email."))}</p>`),
+    text: `${t("Thank you for your order")}, ${order.name}\n\n${t("We have received your order request")} ${reference}. ${t("No payment has been taken. We will confirm availability and email you an invoice with payment details, usually within one business day.")}\n\n${order.items.map(item => `${item.quantity} × ${item.name} — ${formatEuro(item.price * item.quantity, order.locale)}`).join("\n")}\n${t("Total incl. VAT")}: ${formatEuro(order.total, order.locale)}`,
+  });
+}
+
+export async function sendOrderNotification(order: ShopOrder): Promise<void> {
+  const t = (value: string) => value;
+  const reference = orderReference(order.order_number);
+  await getTransporter().sendMail({
+    from: getFrom(),
+    to: getNotificationRecipients(),
+    replyTo: { name: order.name, address: order.email },
+    messageId: `<order-${order.id}.team@exeleroyachting.com>`,
+    subject: `[Exelero] New shop order ${reference} from ${order.name} — ${formatEuro(order.total)}`,
+    html: brandedEmail(`New order ${reference}`, `<p style="margin:0 0 16px;">${escapeHtml(order.name)} · <a href="mailto:${escapeHtml(order.email)}" style="color:#146a88;">${escapeHtml(order.email)}</a>${order.company_name ? ` · ${escapeHtml(order.company_name)}` : ""}</p><p style="margin:0 0 16px;">Stock has been reserved. Send the customer an invoice with payment details, then update the order status.</p>${orderSummaryHtml(order, t)}<p style="margin:0;"><a href="${getSiteUrl()}/account?tab=shop-orders" style="display:inline-block;background:#146a88;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600;">Open orders</a></p>`),
+    text: `New order ${reference}\n${order.name} <${order.email}> ${order.phone}\n\n${order.items.map(item => `${item.quantity} × ${item.name}${item.sku ? ` (${item.sku})` : ""} — ${formatEuro(item.price * item.quantity)}`).join("\n")}\nTotal: ${formatEuro(order.total)}\n\n${getSiteUrl()}/account?tab=shop-orders`,
   });
 }

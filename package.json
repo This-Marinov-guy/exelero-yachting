@@ -75,6 +75,7 @@
     "react-simple-star-rating": "^5.1.7",
     "react-transition-group": "^4.4.5",
     "reactstrap": "^9.2.3",
+    "read-excel-file": "9.3.22",
     "recharts": "3.10.1",
     "remixicon": "^4.6.0",
     "sanitize-html": "^2.18.1",

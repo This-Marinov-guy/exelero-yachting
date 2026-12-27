@@ -47,4 +47,6 @@ See [Partners and New Yachts administration](docs/partners-admin.md) for admin a
 
 See [Tracking administration](docs/tracking-admin.md) to connect GA4 traffic and Search Console reports at `/account?tab=tracking`.
 
+See [Shop](docs/shop.md) for products, stock, order requests and their emails.
+
 See [Form tests](docs/form-tests.md) for browser checks with mocked writes and rollback-only database checks.

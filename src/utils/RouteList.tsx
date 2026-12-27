@@ -207,6 +207,7 @@ export const RouteList = {
     Charters: `/services/charters`,
     About: `/about`,
     Gallery: `/gallery`,
+    Shop: `/shop`,
     Services: {
       Sails: `/services/sails`,
       Clothes: `/services/clothes`,
